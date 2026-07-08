@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>終電 -SHŪDEN- | 深夜末班列車怪談</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23060a0c'/%3E%3Ctext x='16' y='23' font-size='19' text-anchor='middle' fill='%239fb8ae' font-family='serif'%3E電%3C/text%3E%3C/svg%3E">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html,body { height:100%; overflow:hidden; background:#000; }
+  body {
+    font-family:"Hiragino Mincho ProN","Yu Mincho","Songti SC","Noto Serif SC","Noto Serif CJK SC",serif;
+    color:#cfd6d3;
+    -webkit-user-select:none; user-select:none;
+    -webkit-tap-highlight-color:transparent;
+  }
+  #stage { position:fixed; inset:0; overflow:hidden; cursor:pointer; }
+
+  /* ── 背景层 ── */
+  .bg { position:absolute; inset:-4%; background-size:cover; background-position:center;
+        opacity:0; transition:opacity 1.6s ease; will-change:opacity,transform; }
+  .bg.show { opacity:1; animation:kenburns 46s ease-in-out infinite alternate; }
+  @keyframes kenburns { from{transform:scale(1)} to{transform:scale(1.07)} }
+  #bgDim { position:absolute; inset:0; background:#000; opacity:.38; transition:opacity 2s; pointer-events:none; }
+
+  /* ── 氛围覆盖层 ── */
+  #grain { position:absolute; inset:-100px; pointer-events:none; opacity:.055; z-index:30;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)'/%3E%3C/svg%3E");
+    animation:grainMove .42s steps(4) infinite; }
+  @keyframes grainMove { 0%{transform:translate(0,0)} 25%{transform:translate(-40px,30px)} 50%{transform:translate(30px,-45px)} 75%{transform:translate(-25px,-30px)} 100%{transform:translate(35px,40px)} }
+  #vignette { position:absolute; inset:0; pointer-events:none; z-index:31;
+    box-shadow:inset 0 0 24vmin 8vmin rgba(0,0,0,.82); }
+  #scan { position:absolute; inset:0; pointer-events:none; z-index:29; opacity:.05;
+    background:repeating-linear-gradient(0deg, transparent 0 2px, rgba(0,0,0,.9) 2px 3px); }
+
+  /* ── 特效层 ── */
+  #flash { position:absolute; inset:0; background:#dfe8ea; opacity:0; pointer-events:none; z-index:40; }
+  #redveil { position:absolute; inset:0; pointer-events:none; z-index:39; opacity:0;
+    background:radial-gradient(ellipse at center, transparent 30%, rgba(120,0,10,.55) 100%); transition:opacity 1.2s; }
+  #staticfx { position:absolute; inset:0; pointer-events:none; z-index:41; opacity:0; mix-blend-mode:screen;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='1'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)'/%3E%3C/svg%3E"); }
+  #staticfx.on { animation:staticAnim .5s steps(6) 1; }
+  @keyframes staticAnim { 0%{opacity:.75; transform:translate(0,0)} 20%{opacity:.5; transform:translate(-30px,10px)} 40%{opacity:.8; transform:translate(20px,-20px)} 60%{opacity:.4; transform:translate(-15px,25px)} 80%{opacity:.65; transform:translate(25px,15px)} 100%{opacity:0} }
+  #blackveil { position:absolute; inset:0; background:#000; opacity:0; pointer-events:none; z-index:32; transition:opacity 1.8s; }
+
+  .shake { animation:shakeAnim .45s ease-in-out 1; }
+  @keyframes shakeAnim { 0%,100%{transform:translate(0,0)} 15%{transform:translate(-11px,6px)} 30%{transform:translate(9px,-8px)} 45%{transform:translate(-7px,-5px)} 60%{transform:translate(8px,7px)} 75%{transform:translate(-5px,3px)} 90%{transform:translate(3px,-2px)} }
+  .flickerbg { animation:flickAnim 1.6s steps(2) infinite; }
+  @keyframes flickAnim { 0%{filter:brightness(1)} 8%{filter:brightness(.55)} 12%{filter:brightness(1.02)} 40%{filter:brightness(.98)} 44%{filter:brightness(.5)} 47%{filter:brightness(1)} 78%{filter:brightness(.92)} 82%{filter:brightness(.6)} 85%{filter:brightness(1)} }
+
+  /* ── 对话框 ── */
+  #textbox { position:absolute; left:50%; bottom:4.5vh; transform:translateX(-50%);
+    width:min(860px, 92vw); min-height:148px; z-index:50; padding:22px 30px 30px;
+    background:linear-gradient(180deg, rgba(4,8,10,.82), rgba(2,4,6,.92));
+    border:1px solid rgba(150,170,165,.22); border-radius:3px;
+    box-shadow:0 6px 40px rgba(0,0,0,.75); backdrop-filter:blur(3px);
+    opacity:0; transition:opacity .5s; pointer-events:none; }
+  #textbox.show { opacity:1; }
+  #speaker { display:inline-block; font-size:15px; letter-spacing:.35em; color:#9fb8ae;
+    border-bottom:1px solid rgba(159,184,174,.4); padding:0 4px 3px; margin-bottom:12px; min-height:1em; }
+  #speaker:empty { display:none; }
+  #text { font-size:17.5px; line-height:2.0; letter-spacing:.08em; color:#d8dedb;
+    text-shadow:0 1px 4px #000; min-height:70px; white-space:pre-wrap; }
+  #cursor { display:inline-block; margin-left:6px; color:#8fa8a0; font-size:13px;
+    animation:blink 1.1s steps(2) infinite; visibility:hidden; }
+  @keyframes blink { 50%{opacity:0} }
+
+  /* ── 选项 ── */
+  #choices { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%);
+    display:none; flex-direction:column; gap:16px; z-index:60; width:min(600px,88vw); }
+  #choices.show { display:flex; }
+  .choice { padding:15px 26px; text-align:center; font-family:inherit; font-size:16.5px; letter-spacing:.14em;
+    color:#c8d4cf; background:rgba(5,10,12,.86); border:1px solid rgba(150,175,168,.38); border-radius:2px;
+    cursor:pointer; transition:all .25s; text-shadow:0 1px 3px #000; animation:chIn .5s ease both; }
+  .choice:nth-child(2){animation-delay:.12s} .choice:nth-child(3){animation-delay:.24s} .choice:nth-child(4){animation-delay:.36s}
+  @keyframes chIn { from{opacity:0; transform:translateY(14px)} to{opacity:1; transform:translateY(0)} }
+  .choice:hover { background:rgba(24,38,36,.92); border-color:#9fc4b8; color:#eef5f2; letter-spacing:.2em; }
+
+  /* ── 章节卡 ── */
+  #chapter { position:absolute; inset:0; background:#000; z-index:70; display:none;
+    flex-direction:column; align-items:center; justify-content:center; gap:18px; }
+  #chapter.show { display:flex; }
+  #chTitle { font-size:clamp(30px,5.4vw,52px); letter-spacing:.5em; text-indent:.5em; color:#b9c6c1;
+    opacity:0; animation:chFade 4.2s ease both; }
+  #chSub { font-size:14px; letter-spacing:.6em; text-indent:.6em; color:#5c6f69; opacity:0; animation:chFade 4.2s .3s ease both; }
+  @keyframes chFade { 0%{opacity:0; filter:blur(6px)} 25%{opacity:1; filter:blur(0)} 75%{opacity:1} 100%{opacity:0} }
+
+  /* ── 警告页 ── */
+  #warning { position:absolute; inset:0; background:#000; z-index:100;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; cursor:pointer; }
+  #warning p { font-size:15px; letter-spacing:.28em; color:#8a9691; line-height:2.2; text-align:center; }
+  #warning p.jp { color:#5a6660; font-size:13px; }
+  #warning .tip { margin-top:34px; color:#a8524e; font-size:14px; }
+  #warning .click { margin-top:40px; font-size:13px; color:#6a7671; animation:blink 2.2s steps(2) infinite; }
+
+  /* ── 标题画面 ── */
+  #title { position:absolute; inset:0; z-index:90; display:none;
+    flex-direction:column; align-items:center; justify-content:center; }
+  #title.show { display:flex; }
+  #titleShade { position:absolute; inset:0; background:radial-gradient(ellipse at 50% 42%, rgba(0,0,0,.25), rgba(0,0,0,.86) 90%); }
+  #titleMain { position:relative; font-size:clamp(64px,14vw,128px); letter-spacing:.18em; color:#dde6e2;
+    text-shadow:0 0 26px rgba(140,190,180,.28), 0 2px 6px #000; font-weight:600; }
+  #titleMain .g { position:absolute; inset:0; opacity:0; }
+  #titleMain .g1 { color:#ff3b47; animation:glitch1 5.2s steps(1) infinite; }
+  #titleMain .g2 { color:#3bd4ff; animation:glitch2 5.2s steps(1) infinite; }
+  @keyframes glitch1 { 0%,93%{opacity:0} 94%{opacity:.7; transform:translate(-4px,2px)} 95%{opacity:0} 97%{opacity:.5; transform:translate(3px,-2px)} 98%{opacity:0} }
+  @keyframes glitch2 { 0%,94%{opacity:0} 95%{opacity:.7; transform:translate(4px,-2px)} 96%{opacity:0} 98%{opacity:.5; transform:translate(-3px,2px)} 99%{opacity:0} }
+  #titleSub { position:relative; margin-top:16px; font-size:clamp(13px,2vw,17px); letter-spacing:.7em; text-indent:.7em; color:#93a49e; }
+  #titleRoma { position:relative; margin-top:8px; font-size:12px; letter-spacing:.5em; color:#55635e; }
+  #titleBtns { position:relative; margin-top:52px; display:flex; gap:22px; align-items:center; }
+  .tbtn { padding:15px 48px; font-family:inherit; font-size:17px;
+    letter-spacing:.5em; text-indent:.5em; color:#c8d4cf; background:transparent;
+    border:1px solid rgba(160,185,178,.5); cursor:pointer; transition:all .3s; }
+  .tbtn:hover { background:rgba(150,190,180,.12); box-shadow:0 0 24px rgba(120,180,165,.25); color:#fff; }
+  #continueBtn { display:none; border-color:rgba(216,180,106,.55); color:#d8c49a; }
+  #continueBtn:hover { background:rgba(216,180,106,.1); box-shadow:0 0 24px rgba(216,180,106,.22); }
+  #continueBtn .sub { display:block; margin-top:6px; font-size:11px; letter-spacing:.3em; text-indent:.3em; color:#8a7a58; }
+  #chapterRow { position:relative; margin-top:26px; display:flex; gap:14px; align-items:center; }
+  #chapterRow .lab { font-size:11px; letter-spacing:.3em; color:#4a5854; margin-right:4px; }
+  .chBtn { padding:8px 18px; font-family:inherit; font-size:12.5px; letter-spacing:.25em; text-indent:.25em;
+    color:#8fa39c; background:transparent; border:1px solid rgba(150,170,164,.28); cursor:pointer; transition:all .25s; }
+  .chBtn:hover { color:#fff; background:rgba(150,190,180,.1); }
+  .chBtn.locked { color:#39433f; border-color:rgba(150,170,164,.12); cursor:default; pointer-events:none; }
+  #endList { position:relative; margin-top:38px; display:flex; gap:26px; }
+  .endSlot { font-size:12px; letter-spacing:.18em; color:#4a5854; }
+  .endSlot.got { color:#9fc0b5; }
+  .endSlot.got.true { color:#d8b46a; text-shadow:0 0 10px rgba(216,180,106,.45); }
+  #hint { position:relative; margin-top:22px; max-width:620px; padding:0 20px; text-align:center;
+    font-size:12.5px; line-height:2; letter-spacing:.12em; color:#6d5a49; display:none; }
+  #credit { position:absolute; bottom:14px; right:18px; font-size:11px; letter-spacing:.1em; color:#3c4642; z-index:95; display:none; }
+  #title.show ~ #credit, #stage:has(#title.show) #credit { display:block; }
+
+  /* ── 结局卡 ── */
+  #ending { position:absolute; inset:0; background:#000; z-index:80; display:none;
+    flex-direction:column; align-items:center; justify-content:center; gap:22px; text-align:center; }
+  #ending.show { display:flex; }
+  #endKind { font-size:14px; letter-spacing:.65em; text-indent:.65em; color:#77605b; opacity:0; animation:endIn 2.6s .2s ease both; }
+  #endName { font-size:clamp(36px,7vw,64px); letter-spacing:.42em; text-indent:.42em; color:#c9bfae; opacity:0; animation:endIn 2.6s 1s ease both; }
+  #endName.trueEnd { color:#e2c887; text-shadow:0 0 30px rgba(226,200,135,.35); }
+  #endLine { font-size:15px; letter-spacing:.2em; color:#79857f; line-height:2.2; opacity:0; animation:endIn 2.6s 2s ease both; max-width:80vw; }
+  @keyframes endIn { from{opacity:0; filter:blur(5px)} to{opacity:1; filter:blur(0)} }
+  #endBack { margin-top:36px; padding:12px 44px; font-family:inherit; font-size:14px; letter-spacing:.4em; text-indent:.4em;
+    color:#9aa8a2; background:transparent; border:1px solid rgba(150,170,164,.35); cursor:pointer;
+    opacity:0; animation:endIn 2s 3.4s ease both; transition:all .3s; }
+  #endBack:hover { color:#fff; background:rgba(150,190,180,.1); }
+
+  #muteBtn { position:absolute; top:16px; right:18px; z-index:110; width:40px; height:40px;
+    background:rgba(0,0,0,.4); border:1px solid rgba(150,170,164,.3); border-radius:50%;
+    color:#8fa39c; font-size:16px; cursor:pointer; transition:all .3s; }
+  #muteBtn:hover { color:#fff; }
+
+  @media (max-width:640px){
+    #text { font-size:15.5px; }
+    #textbox { padding:16px 18px 22px; bottom:2.5vh; }
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="bg" id="bgA"></div>
+  <div class="bg" id="bgB"></div>
+  <div id="bgDim"></div>
+  <div id="scan"></div>
+  <div id="grain"></div>
+  <div id="vignette"></div>
+  <div id="blackveil"></div>
+  <div id="redveil"></div>
+  <div id="staticfx"></div>
+  <div id="flash"></div>
+
+  <div id="textbox">
+    <div id="speaker"></div>
+    <div id="text"><span id="tspan"></span><span id="cursor">▼</span></div>
+  </div>
+  <div id="choices"></div>
+
+  <div id="chapter"><div id="chTitle"></div><div id="chSub"></div></div>
+
+  <div id="ending">
+    <div id="endKind"></div>
+    <div id="endName"></div>
+    <div id="endLine"></div>
+    <button id="endBack">回到標題</button>
+  </div>
+
+  <div id="title">
+    <div id="titleShade"></div>
+    <div id="titleMain">終電<span class="g g1" aria-hidden="true">終電</span><span class="g g2" aria-hidden="true">終電</span></div>
+    <div id="titleSub">深夜末班列車怪談</div>
+    <div id="titleRoma">- S H Ū D E N -</div>
+    <div id="titleBtns">
+      <button id="continueBtn" class="tbtn">継 続<span class="sub"></span></button>
+      <button id="startBtn" class="tbtn">乘 車</button>
+    </div>
+    <div id="chapterRow"></div>
+    <div id="endList"></div>
+    <div id="hint"></div>
+  </div>
+
+  <div id="warning">
+    <p class="jp">この物語はフィクションです。<br>登場する人物・団体・名称等は<br>実在のものとは一切関係ありません。</p>
+    <p>本故事纯属虚构。</p>
+    <p class="tip">建议佩戴耳机、在黑暗中游玩。</p>
+    <p class="click">── 点击画面继续 ──</p>
+  </div>
+
+  <button id="muteBtn" title="声音开关">♪</button>
+  <div id="credit">背景插画由 GPT (gpt-image) 生成</div>
+</div>
+
+<script>
+"use strict";
+/* ═══════════════════ 音频引擎（WebAudio 程序合成，无外部文件） ═══════════════════ */
+const AU = {
+  ctx:null, master:null, amb:null, ambName:null, muted:false,
+  init(){
+    if(this.ctx) return;
+    this.ctx = new (window.AudioContext||window.webkitAudioContext)();
+    this.master = this.ctx.createGain(); this.master.gain.value = .85;
+    this.master.connect(this.ctx.destination);
+    const len = this.ctx.sampleRate*2;
+    this.white = this.ctx.createBuffer(1,len,this.ctx.sampleRate);
+    const w = this.white.getChannelData(0);
+    for(let i=0;i<len;i++) w[i] = Math.random()*2-1;
+    this.brown = this.ctx.createBuffer(1,len,this.ctx.sampleRate);
+    const b = this.brown.getChannelData(0); let last=0;
+    for(let i=0;i<len;i++){ const x=Math.random()*2-1; last=(last+.02*x)/1.02; b[i]=last*3.2; }
+  },
+  toggleMute(){ this.muted=!this.muted; if(this.master) this.master.gain.value = this.muted?0:.85; return this.muted; },
+  stopAmb(fade=1.5){
+    if(!this.amb) return;
+    const g=this.amb.gain, t=this.ctx.currentTime;
+    g.gain.setValueAtTime(g.gain.value,t); g.gain.linearRampToValueAtTime(0,t+fade);
+    const nodes=this.amb.nodes;
+    setTimeout(()=>nodes.forEach(n=>{try{n.stop()}catch(e){}}), fade*1000+80);
+    this.amb=null; this.ambName=null;
+  },
+  setAmb(name){
+    if(!this.ctx || this.ambName===name) return;
+    this.stopAmb(); this.ambName=name;
+    if(name==='off') return;
+    const c=this.ctx, gain=c.createGain(); gain.gain.value=0; gain.connect(this.master);
+    const nodes=[];
+    const noise=(buf)=>{ const s=c.createBufferSource(); s.buffer=buf; s.loop=true; nodes.push(s); return s; };
+    const osc=(f,type='sine')=>{ const o=c.createOscillator(); o.frequency.value=f; o.type=type; nodes.push(o); return o; };
+    let vol=.2;
+    if(name==='rain'){
+      const n=noise(this.white), f=c.createBiquadFilter(); f.type='bandpass'; f.frequency.value=2600; f.Q.value=.4;
+      n.connect(f); f.connect(gain);
+      const d=osc(52), dg=c.createGain(); dg.gain.value=.5; d.connect(dg); dg.connect(gain);
+      vol=.12;
+    } else if(name==='train'){
+      const n=noise(this.brown), f=c.createBiquadFilter(); f.type='lowpass'; f.frequency.value=240;
+      const ng=c.createGain(); ng.gain.value=1;
+      n.connect(f); f.connect(ng); ng.connect(gain);
+      const lfo=osc(1.9), lg=c.createGain(); lg.gain.value=.4; lfo.connect(lg); lg.connect(ng.gain);
+      const hum=osc(94), hg=c.createGain(); hg.gain.value=.12; hum.connect(hg); hg.connect(gain);
+      vol=.2;
+    } else if(name==='drone'){
+      const o1=osc(48), o2=osc(48.7), f=c.createBiquadFilter(); f.type='lowpass'; f.frequency.value=180;
+      o1.connect(f); o2.connect(f); f.connect(gain);
+      const air=noise(this.white), af=c.createBiquadFilter(); af.type='bandpass'; af.frequency.value=520; af.Q.value=8;
+      const ag=c.createGain(); ag.gain.value=.05; air.connect(af); af.connect(ag); ag.connect(gain);
+      const lfo=osc(.08), lg=c.createGain(); lg.gain.value=.35; lfo.connect(lg); lg.connect(gain.gain);
+      vol=.16;
+    } else if(name==='dawn'){
+      const o1=osc(220), o2=osc(277.2), o3=osc(329.6);
+      [o1,o2,o3].forEach(o=>{ const g2=c.createGain(); g2.gain.value=.05; o.connect(g2); g2.connect(gain); });
+      const air=noise(this.white), af=c.createBiquadFilter(); af.type='lowpass'; af.frequency.value=900;
+      const ag=c.createGain(); ag.gain.value=.03; air.connect(af); af.connect(ag); ag.connect(gain);
+      vol=.1;
+    }
+    nodes.forEach(n=>n.start());
+    const t=c.currentTime;
+    gain.gain.setValueAtTime(0,t); gain.gain.linearRampToValueAtTime(vol,t+2.2);
+    this.amb={gain,nodes};
+  },
+  sfx(name){
+    if(!this.ctx) return;
+    const c=this.ctx, t=c.currentTime;
+    const g=c.createGain(); g.connect(this.master);
+    const tone=(f,dur,vol,type='sine',dt=0)=>{
+      const o=c.createOscillator(); o.type=type; o.frequency.value=f;
+      const og=c.createGain(); og.gain.setValueAtTime(0,t+dt);
+      og.gain.linearRampToValueAtTime(vol,t+dt+.02); og.gain.exponentialRampToValueAtTime(.0001,t+dt+dur);
+      o.connect(og); og.connect(g); o.start(t+dt); o.stop(t+dt+dur+.1);
+    };
+    const burst=(buf,dur,vol,filt)=>{
+      const s=c.createBufferSource(); s.buffer=buf;
+      const sg=c.createGain(); sg.gain.setValueAtTime(vol,t); sg.gain.exponentialRampToValueAtTime(.0001,t+dur);
+      if(filt){ s.connect(filt); filt.connect(sg); } else s.connect(sg);
+      sg.connect(g); s.start(t); s.stop(t+dur+.1);
+    };
+    if(name==='chime'){ tone(830,.5,.14); tone(662,.8,.14,'sine',.28); }
+    else if(name==='bell'){ tone(2350,1.6,.08); tone(3520,1.2,.04,'sine',.05); }
+    else if(name==='static'){ const f=c.createBiquadFilter(); f.type='highpass'; f.frequency.value=1200; burst(this.white,.5,.22,f); }
+    else if(name==='boom'){ tone(58,1.4,.4); const f=c.createBiquadFilter(); f.type='lowpass'; f.frequency.value=140; burst(this.brown,.9,.5,f); }
+    else if(name==='heart'){ tone(56,.22,.5); tone(50,.28,.42,'sine',.34); }
+    else if(name==='horn'){ tone(311,1.6,.09); tone(370,1.6,.07); tone(415,1.4,.05,'sine',.1); }
+    else if(name==='doors'){ const f=c.createBiquadFilter(); f.type='bandpass'; f.frequency.value=800; burst(this.white,.7,.16,f); tone(120,.4,.1,'triangle',.5); }
+    else if(name==='drip'){ tone(1150,.14,.1); tone(860,.2,.07,'sine',.13); }
+    else if(name==='ring'){ for(let i=0;i<2;i++){ tone(1450,.55,.1,'square',i*1.15); tone(1480,.55,.05,'square',i*1.15+.02);} }
+  }
+};
+
+/* ═══════════════════ 背景定义（图片缺失时回退到渐变） ═══════════════════ */
+const BGS = {
+  black:    { css:'linear-gradient(#000,#000)' },
+  title:    { img:'bg/title.jpg',    css:'linear-gradient(180deg,#04070d,#0a1420 55%,#050a0e)' },
+  platform: { img:'bg/platform.jpg', css:'linear-gradient(180deg,#05080e,#0b1520 60%,#04070a)' },
+  train:    { img:'bg/train.jpg',    css:'linear-gradient(180deg,#0a0f12,#12201f 55%,#060a0a)' },
+  window:   { img:'bg/window.jpg',   css:'linear-gradient(180deg,#02040a,#071018 65%,#020409)' },
+  kisaragi: { img:'bg/kisaragi.jpg', css:'linear-gradient(180deg,#070c0d,#12211e 55%,#060b0a)' },
+  tunnel:   { img:'bg/tunnel.jpg',   css:'linear-gradient(180deg,#030405,#0a0d10 60%,#020303)' },
+  dawn:     { img:'bg/dawn.jpg',     css:'linear-gradient(180deg,#31344c,#7a5a48 55%,#d9a05e)' },
+};
+for(const k in BGS){
+  const b=BGS[k]; b.ok=false;
+  if(b.img){ const im=new Image(); im.onload=()=>b.ok=true; im.src=b.img; }
+}
+
+/* ═══════════════════ 剧本 ═══════════════════ */
+/* 节点：字符串=旁白 | {sp,t}=对白 | {bg,amb,sfx,fx,dark,set}=演出 | {ch,sub}=章节卡
+   {choice:[{t,go,set,need}]} | {go} | {if,go,else} | {end:'e1'} */
+const ENDINGS = {
+  e1:{ kind:'結局一', name:'終着駅',   line:'你到站了。只是这一站，没有出口。' },
+  e2:{ kind:'結局二', name:'回送',     line:'你以为你逃掉了。其实只是——还没检票。' },
+  e3:{ kind:'結局三', name:'同行',     line:'有些约定，一旦点头，就是一辈子。' },
+  e4:{ kind:'真結局', name:'始発',     line:'三十年的末班车，终于到站了。', true:true },
+};
+
+const SCRIPT = {
+/* ─── 第一章 ─── */
+start:[
+  {ch:'第一章',sub:'終 電'},
+  {bg:'platform',amb:'rain'},
+  '十二月的雨夜。加完班走出公司，末班车只剩最后四分钟。',
+  '我在雨里狂奔，冲进车站的时候，浑身已经湿透了。',
+  {t:'23:58。电车正停在站台上，车门发出即将关闭的提示音。',sfx:'chime'},
+  {bg:'train',amb:'train',sfx:'doors'},
+  '我跳进车厢的瞬间，车门在身后合拢。',
+  '深夜的末班车。车厢里只有零星几个人——打瞌睡的西装男人，抱着布包的老妇人。',
+  '还有，最角落的位置上——',
+  {t:'一个穿旧式水手服的少女。湿透的黑发垂下来，遮住整张脸。座位下积着一小滩水。',sfx:'drip'},
+  '外面确实在下雨。可她湿得……不像淋的，像是刚从水里被捞出来。',
+  '我挑了个离她最远的位置坐下。列车缓缓启动。',
+  {t:'旁边的老妇人突然凑了过来，枯瘦的手一把抓住我的手腕。',fx:'shake',sfx:'boom'},
+  {sp:'老婦人',t:'「年轻人。……你坐错车了。」'},
+  {sp:'老婦人',t:'「现在下不去了。听好，我只说一遍——三件事，天亮之前，一件都不能忘。」'},
+  {sp:'老婦人',t:'「一。广播里混进杂音的时候，不要看窗外。」'},
+  {sp:'老婦人',t:'「二。有人叫你的名字，不要回头，也不要答应。」'},
+  {sp:'老婦人',t:'「三。要是车停在『没有名字的车站』——绝对，不要，跟着任何人下车。」'},
+  {choice:[
+    {t:'「为什么？这趟车到底有什么问题？」',go:'ask'},
+    {t:'「……我记住了。」（不多问）',go:'noask',set:{polite:1}},
+  ]},
+],
+ask:[
+  '老妇人浑浊的眼睛盯着我，看了很久。',
+  {sp:'老婦人',t:'「三十年前，也有人这么问过。」'},
+  {sp:'老婦人',t:'「现在，他还在这趟车上。」'},
+  '她朝车厢深处努了努嘴。我顺着看过去——是那个打瞌睡的西装男人。',
+  '他保持着同一个姿势，从我上车起，一动也没有动过。',
+  {t:'他的胸口，没有起伏。',fx:'heart'},
+  {go:'broadcast'},
+],
+noask:[
+  '我点了点头。有些事情，不知道比较好。',
+  '老妇人松开手，浑浊的眼睛里闪过一丝几乎看不见的赞许。',
+  {sp:'老婦人',t:'「聪明。……比上一个，聪明。」'},
+  {go:'broadcast'},
+],
+broadcast:[
+  '列车驶入隧道。窗外的黑暗浓得像墨。',
+  {t:'突然，广播响了。',sfx:'static',fx:'static'},
+  {t:'「滋滋……下一站……滋滋……如……月……滋——如月……滋滋……」',fx:'static',sfx:'static'},
+  '杂音。是杂音混进来了。',
+  '车窗外的黑暗里，有什么东西，贴着玻璃飞快地掠过去。',
+  {choice:[
+    {t:'忍不住——看向窗外',go:'look',set:{looked:1}},
+    {t:'死死盯着自己的鞋尖',go:'nolook'},
+  ]},
+],
+look:[
+  {bg:'window',amb:'drone'},
+  '不能看。明知道不能看。可我的眼睛，已经转过去了。',
+  '车窗的玻璃上，映着车厢的倒影。',
+  {t:'倒影里的车厢——比实际，多了很多「人」。',fx:'heart'},
+  '每一个都笔直地站着。面朝着我。',
+  '贴玻璃最近的那个，是角落里的水手服少女。',
+  {t:'可是她明明……还坐在角落里。一动，也没有动。',fx:'shake',sfx:'boom'},
+  {t:'玻璃上，缓缓浮现出一个小小的、湿漉漉的掌印。\n——从「外面」按上来的。',fx:'redveil'},
+  {bg:'train',amb:'train'},
+  '我猛地闭上眼。再睁开时，窗上只剩下雨痕。',
+  {go:'stopped'},
+],
+nolook:[
+  '我闭上眼睛，数自己的心跳。一下。两下。三下。',
+  '杂音渐渐远去。这时——有人从我面前走了过去。',
+  {t:'很慢，很慢。带着一股淡淡的水腥味。',sfx:'drip'},
+  '脚步声在我面前，停了三秒。',
+  '……然后继续向车厢深处走去。',
+  '我睁开眼。',
+  {t:'老妇人不见了。西装男人也不见了。\n车厢里只剩下我——和角落里的、她。',fx:'boom',sfx:'boom'},
+  {go:'stopped'},
+],
+stopped:[
+  '手机屏幕：00:44。信号：无。',
+  '列车已经过了三站的时间，却一站都没有停。',
+  '我住了五年，很清楚——这条线上，根本没有这么长的隧道。',
+  {ch:'第二章',sub:'如 月'},
+  {bg:'train',amb:'train'},
+  {t:'「哐当」一声，列车突然开始减速。',fx:'shake',sfx:'boom'},
+  {bg:'kisaragi',amb:'drone'},
+  '窗外，出现了站台。青白色的灯。浓得化不开的雾。',
+  {t:'广播响起。这一次，异常地清晰——\n「如月——如月——到了。」',sfx:'chime'},
+  '如月。这条线上，没有这一站。任何路线图上，都没有。',
+  {t:'车门打开了。冰冷的雾涌进车厢。',sfx:'doors'},
+  '角落里的少女——第一次，站了起来。',
+  '她走到车门口，停下。',
+  {t:'然后，非常缓慢地，朝我转过头来。',fx:'heart',sfx:'heart'},
+  {if:'looked',t:'湿透的刘海下看不见眼睛。她微微歪了一下头——和玻璃倒影里，一模一样的角度。',else:'湿透的刘海下，我看不见她的眼睛。但我知道——她在看我。'},
+  {choice:[
+    {t:'留在车上。绝对不下去',go:'stay'},
+    {t:'鬼使神差地……跟着她，下了车',go:'follow'},
+  ]},
+],
+stay:[
+  '我死死抓住扶手，把老妇人的话在心里默念了一遍又一遍。',
+  {t:'车门关闭。少女的身影，消失在雾里。',sfx:'doors'},
+  '我长长地松了一口气。',
+  '……可是，列车没有启动。',
+  {t:'「啪。」车头方向的灯，熄灭了一节。',fx:'flicker',sfx:'static'},
+  {t:'「啪。」又一节。黑暗，正在朝我这节车厢蔓延过来。',fx:'flicker'},
+  {t:'黑暗里，传来很多很多脚步声。湿漉漉的。从四面八方，围过来。',fx:'heart',sfx:'heart'},
+  {t:'「呲——」我身边的车门，突然自己打开了。门外，是站台。',sfx:'doors'},
+  '留在必死的黑暗里，还是踏上不该踏的站台——',
+  '我根本，没得选。',
+  {t:'我跳下了车。车门在身后立刻合拢，列车没入黑暗，消失了。',fx:'shake',sfx:'boom'},
+  {go:'platform2'},
+],
+follow:[
+  '我不知道自己为什么站了起来。腿好像不是我自己的。',
+  '踏上站台的瞬间——',
+  {t:'背后车门合拢。列车没有鸣笛，无声地没入黑暗，消失了。',sfx:'doors',fx:'boom'},
+  '少女的背影在雾中若隐若现，朝站台深处走去，融进雾里。',
+  {go:'platform2'},
+],
+platform2:[
+  {bg:'kisaragi',amb:'drone'},
+  '「如月」。木牌上的字迹已经斑驳。',
+  '站台上只有我一个人。雾很重，每一次呼吸，肺里都是冷的。',
+  '长椅上，放着一样东西。',
+  '——一张老旧的定期券。塑料夹层已经泛黄。',
+  '照片上是一个笑得很腼腆的水手服少女。',
+  {t:'姓名栏里写着：「雪乃」。\n有效期限：平成三年。',set:{name:1}},
+  {choice:[
+    {t:'把定期券收进胸口的口袋',go:'take',set:{pass:1}},
+    {t:'别人的东西，不要乱碰',go:'leave'},
+  ]},
+],
+take:[
+  '说不上来为什么——我只是觉得，不能把它一个人留在这里。',
+  {t:'把它放进口袋的瞬间，雾，好像淡了一点点。',sfx:'bell'},
+  '很远的地方，传来一声风铃似的轻响。',
+  {go:'noexit'},
+],
+leave:[
+  '我把定期券轻轻放回长椅。不属于我的东西，还是不要碰。',
+  '转身的一瞬间——',
+  {t:'「啪嗒。」身后传来轻响。',sfx:'drip'},
+  '定期券掉在了地上。照片朝上。',
+  {t:'少女腼腆的笑脸，正对着我的方向。',fx:'heart'},
+  '我加快脚步离开。总觉得——有什么很重要的东西，被我留在了那张长椅上。',
+  {go:'noexit'},
+],
+noexit:[
+  '我沿着站台走了一圈。',
+  '检票口的卷帘门锈死了。站台两端，是悬空的黑。',
+  '这里的「出口」，只有一个——',
+  '站台尽头，通往隧道的检修阶梯。',
+  '我决定哪儿也不去。就在长椅上，等天亮。',
+  {t:'可是手表的指针，永远停在00:44。',fx:'static',sfx:'static'},
+  '天，不会亮。在这里，没有「天亮」。',
+  {t:'身后的雾里，传来湿漉漉的脚步声。啪嗒。啪嗒。不紧，不慢。',sfx:'heart',fx:'heart'},
+  '逃不掉的。我隐约明白了。这一站的一切，都在把我往同一个地方赶。',
+  {ch:'第三章',sub:'隧道の奥'},
+  {bg:'tunnel',amb:'drone'},
+  '我打开手机的手电，走下检修阶梯，走进了隧道。',
+  '电量：17%。墙壁湿漉漉地渗着水。',
+  {t:'滴。……滴。……滴。',sfx:'drip'},
+  '走了不知道多久，光柱里出现了东西——',
+  '隧道墙上，贴着一层又一层泛黄的旧报纸。',
+  {t:'『平成三年十二月　私铁末班列车事故　女高中生月台坠轨身亡』',fx:'static'},
+  '『司机证词：“进站广播早就响了。可她像是在等什么人，一直站在白线的外侧。”』',
+  '『同学证词：“她每晚都去等末班车。她说，爸爸答应过，会坐末班车回来接她。”』',
+  {t:'『后续报道：其父于事故三日前，因工伤离世。家属称——没有人告诉过女孩，这件事。』',fx:'boom',sfx:'boom'},
+  '最后一张剪报上的照片，没有被水泡烂。',
+  '腼腆的笑容。和定期券上，同一张脸。',
+  '她不知道。她到现在，都还不知道。',
+  '她只是在等一班——永远不会来的末班车。',
+  {t:'手电，灭了。',dark:1,sfx:'static',fx:'static'},
+  {t:'黑暗里，只剩下水滴声。\n一滴。……一滴。……落在我的后颈上。',sfx:'drip'},
+  {t:'她就在我的正后方。\n近得能听见湿发滴水的声音。',fx:'heart',sfx:'heart'},
+  {sp:'？？？',t:'「……等、到、了。」'},
+  {sp:'？？？',t:'「……一起、回家、吧……？」'},
+  {t:'冰冷的手指，轻轻搭上了我的肩膀。',fx:'redveil',sfx:'boom'},
+  {choice:[
+    {t:'握紧口袋里的定期券，转身面对她',go:'end_true',need:'pass'},
+    {t:'「雪乃……你叫雪乃，对吧。」呼唤她的名字',go:'end_stay2'},
+    {t:'甩开那只手，朝隧道深处狂奔',go:'end_run'},
+    {t:'「回家……好啊。」握住那只冰冷的手',go:'end_hand'},
+  ]},
+],
+
+/* ─── 真結局 始発 ─── */
+end_true:[
+  '口袋里的定期券，烫得像一小块炭火。',
+  '我握住它，转过身。',
+  {t:'手机的手电——自己，亮了。',fx:'flash',sfx:'bell'},
+  '光里，她站在那里。湿透的水手服。垂在身侧的、苍白的手。',
+  '「雪乃。」我把定期券，轻轻放进她冰冷的掌心。',
+  '「末班车……你等的那一班，你爸爸没能坐上。」',
+  '「不是他不想来。他只是——先回家了。在另一边的家里，等你。」',
+  '「所以，你不用再等末班车了。」',
+  '「——去坐首班车吧。天，要亮了。」',
+  '她低下头，看着掌心里的定期券。',
+  '看了很久。很久。',
+  {sp:'雪乃',t:'「…………爸爸……先、回去了……？」'},
+  '「嗯。三十年了。——等车辛苦了，雪乃。」',
+  {t:'隧道的深处，传来了汽笛声。\n很远。很暖。像清晨的第一缕光。',sfx:'horn'},
+  {bg:'dawn',amb:'dawn',fx:'flash'},
+  '一列老式的单节电车，缓缓驶进如月站。车身被朝阳镀成金色。',
+  {t:'车门打开。车里，一个穿工装的男人站起身，朝她张开手臂。',sfx:'doors'},
+  '她回头看了我最后一眼。',
+  '湿透的刘海散开——是照片上，那个腼腆的笑容。',
+  {sp:'雪乃',t:'「……谢谢你……陪我、坐到了、最后一站。」'},
+  {t:'电车鸣着笛，没入晨光。',sfx:'horn'},
+  '我站在如月站的站台上，看着天空，一点一点地亮起来。',
+  {bg:'train',amb:'train'},
+  '等我回过神——我正坐在末班车的车厢里，靠着车窗。',
+  {t:'「终点站——到了。」是我家的站。',sfx:'chime'},
+  '手机：00:59。信号满格。',
+  '胸口的口袋空空的。只留着，一点点余温。',
+  {bg:'dawn',amb:'dawn'},
+  '一周后，我查到了平成三年的旧新闻，找到了她的墓园。',
+  '墓碑很干净。看得出，这三十年，一直有人来打扫。',
+  '我放下一束白色的花。还有一张崭新的车票。',
+  '去程，单人。回程——两个人。',
+  {t:'风吹过来。很远的地方，平交道的铃铛叮当作响。\n像是谁在说：到家了。',sfx:'bell'},
+  {end:'e4'},
+],
+
+/* ─── 結局三 同行 ─── */
+end_stay2:[
+  '「雪乃……你叫雪乃，对吧。」',
+  {t:'肩上的手指——停住了。',sfx:'heart'},
+  {sp:'雪乃',t:'「……你、知道……我的、名字……」'},
+  '「我在站台上，看到了你的定期券。」',
+  '「……对不起。我没有把它捡起来。」',
+  '黑暗里，传来很轻很轻的呜咽。',
+  '冰冷的雾气缠上我的手腕。像一只小小的手，轻轻握住了我。',
+  {sp:'雪乃',t:'「陪我……等到、天亮……好吗……。就……一次……」'},
+  {dark:1},
+  '我在漆黑的隧道里，坐了一夜。',
+  '她坐在我旁边。没有再靠近，也没有再说话。',
+  {t:'只有水滴声。一滴。……一滴。',sfx:'drip'},
+  {bg:'train',amb:'train',fx:'flash'},
+  '不知道过了多久，眼前有了光——我猛地睁开眼。',
+  {t:'末班车。终点站。我家的站。',sfx:'chime'},
+  '好像，一切都只是打了个盹。',
+  '只是左手腕上，多了一圈淡淡的、冰凉的痕迹。像被小小的手，握了一整夜。',
+  {bg:'platform',amb:'rain'},
+  '从那以后，每年十二月的那一天，我都会去坐一次末班车。',
+  '车厢的角落，有时会多一个湿漉漉的身影。',
+  '我们不说话。我只是陪着她，坐到终点站。',
+  '毕竟，我答应过她。',
+  {t:'——只是不知道，这个「天亮」，要到哪一年，才算数。',fx:'boom'},
+  {end:'e3'},
+],
+
+/* ─── 結局二 回送 ─── */
+end_run:[
+  '我甩开肩膀上的手，朝隧道深处狂奔。',
+  {t:'不要回头。不要回头。不要回头。',fx:'heart',sfx:'heart'},
+  '身后的脚步声，啪嗒、啪嗒——不紧不慢，始终保持在三步远的地方。',
+  '不远。也不近。像是在散步。像是——很有耐心。',
+  {t:'前方有光。出口！我用尽全力扑了出去——',fx:'flash'},
+  {bg:'platform',amb:'rain'},
+  '——是我每天上下车的那个站。雨还在下。',
+  '手机：00:45。信号满格。',
+  '我瘫坐在站台上，放声大笑。逃掉了。我逃掉了！',
+  '……可是，从那天起。',
+  {t:'每晚00:44，无论我在哪里，都能听见电车进站的声音。',sfx:'static',fx:'static'},
+  '我的公寓在八楼。楼下，没有铁路。',
+  '今天早上，门缝里塞进来一样东西。',
+  '是一张定期券。崭新的。',
+  {t:'照片，是我。\n乘车区间：「如月——如月」。\n有效期限：「永久」。',fx:'redveil',sfx:'boom'},
+  '现在是23:50。',
+  {t:'窗外——传来了电车减速的声音。',fx:'heart',sfx:'heart'},
+  {end:'e2'},
+],
+
+/* ─── 結局一 終着駅 ─── */
+end_hand:[
+  '「回家……好啊。」',
+  '反正，城市那头的出租屋里，也没有人在等我。',
+  '我握住了那只冰冷的手。像握住一段沉在水底三十年的月光。',
+  {sp:'雪乃',t:'「……一起……回家……」'},
+  {bg:'kisaragi',amb:'drone'},
+  '我们并肩坐在如月站的长椅上，等那班永远不会来的末班车。',
+  '雾很安静。她的头轻轻靠在我的肩上，像一片泡湿的落叶。',
+  '不知道过了多久。也许一夜。也许，三十年。',
+  {t:'远处，站台的另一头——走来一个浑身湿透的上班族，慌张地看着不存在的时刻表。',sfx:'chime'},
+  '我站起身，理了理袖口，朝他走过去。',
+  '开口的时候，我听见自己的声音，像浸过水——',
+  {t:'「先生，你坐错车了。」\n「听好，我只说一遍——三件事，天亮之前，一件都不能忘。」',fx:'static',sfx:'static'},
+  '这一次，换我来告诉他规矩了。',
+  {end:'e1'},
+],
+};
+
+/* ═══════════════════ 引擎 ═══════════════════ */
+const $=id=>document.getElementById(id);
+const stage=$('stage'), tspan=$('tspan'), cursor=$('cursor'), speakerEl=$('speaker'),
+      textbox=$('textbox'), choicesEl=$('choices'), chapterEl=$('chapter'),
+      bgA=$('bgA'), bgB=$('bgB');
+
+const G = {
+  flags:{}, queue:[], idx:0, typing:false, typeTimer:null, curText:'', busy:false,
+  bgFront:bgA, endings:JSON.parse(localStorage.getItem('shuden_endings')||'[]'),
+  state:'warning',
+  label:'start', curBg:'black', curAmb:null, curDark:false, curCh:'',
+};
+
+function saveEndings(){ localStorage.setItem('shuden_endings', JSON.stringify(G.endings)); }
+
+/* ── 存档 ── */
+// 章节锚点：扫描剧本中的章节卡节点
+const CHAPTERS = [];
+for(const label in SCRIPT) SCRIPT[label].forEach((n,i)=>{ if(n && n.ch) CHAPTERS.push({key:n.ch, sub:n.sub||'', label, idx:i}); });
+const chProgress = ()=>JSON.parse(localStorage.getItem('shuden_chapters')||'{}');
+function unlockChapter(key){
+  const p=chProgress();
+  p[key]={flags:{...G.flags}};                    // 记录到达该章时的选择状态
+  localStorage.setItem('shuden_chapters', JSON.stringify(p));
+}
+function saveGame(nodeIdx){
+  localStorage.setItem('shuden_save', JSON.stringify({
+    label:G.label, idx:nodeIdx, flags:G.flags,
+    bg:G.curBg, amb:G.curAmb, dark:G.curDark, ch:G.curCh,
+  }));
+}
+const loadSave = ()=>{ try{ return JSON.parse(localStorage.getItem('shuden_save')); }catch(e){ return null; } };
+const clearSave = ()=>localStorage.removeItem('shuden_save');
+
+function setBG(key){
+  const b=BGS[key]; if(!b) return;
+  const back = G.bgFront===bgA?bgB:bgA;
+  back.classList.remove('flickerbg');
+  back.style.backgroundImage = b.ok? `url(${b.img}), ${b.css}` : b.css;
+  back.classList.add('show'); G.bgFront.classList.remove('show');
+  G.bgFront=back;
+}
+
+function fx(name){
+  if(name==='shake'){ stage.classList.remove('shake'); void stage.offsetWidth; stage.classList.add('shake'); }
+  else if(name==='flash'){ const f=$('flash'); f.style.transition='none'; f.style.opacity=.9; requestAnimationFrame(()=>{ f.style.transition='opacity 1.4s'; f.style.opacity=0; }); }
+  else if(name==='redveil'){ const r=$('redveil'); r.style.opacity=1; setTimeout(()=>r.style.opacity=0, 2600); }
+  else if(name==='static'){ const s=$('staticfx'); s.classList.remove('on'); void s.offsetWidth; s.classList.add('on'); }
+  else if(name==='heart'){ fx('shake'); const r=$('redveil'); r.style.opacity=.7; setTimeout(()=>r.style.opacity=0, 1400); }
+  else if(name==='boom'){ fx('shake'); }
+  else if(name==='flicker'){ G.bgFront.classList.add('flickerbg'); setTimeout(()=>G.bgFront.classList.remove('flickerbg'), 3400); }
+  else if(name==='drip'){}
+}
+
+function setDark(on){ $('blackveil').style.opacity = on? .9 : 0; }
+
+function typeText(str){
+  clearInterval(G.typeTimer); G.typing=true; G.curText=str;
+  tspan.textContent=''; cursor.style.visibility='hidden';
+  let i=0;
+  G.typeTimer=setInterval(()=>{
+    i++;
+    tspan.textContent=str.slice(0,i);
+    if(i>=str.length){ clearInterval(G.typeTimer); G.typing=false; cursor.style.visibility='visible'; }
+  }, 34);
+}
+function completeType(){ clearInterval(G.typeTimer); G.typing=false; tspan.textContent=G.curText; cursor.style.visibility='visible'; }
+
+function jump(label){ G.label=label; G.queue=SCRIPT[label]; G.idx=0; next(); }
+
+function showChapter(t,sub,cb){
+  G.busy=true;
+  textbox.classList.remove('show');
+  $('chTitle').textContent=t; $('chSub').textContent=sub||'';
+  const c=chapterEl; c.classList.add('show');
+  const t1=$('chTitle'), t2=$('chSub');
+  t1.style.animation='none'; t2.style.animation='none'; void t1.offsetWidth;
+  t1.style.animation=''; t2.style.animation='';
+  AU.sfx('boom');
+  setTimeout(()=>{ c.classList.remove('show'); G.busy=false; cb(); }, 4300);
+}
+
+function showChoices(list){
+  const visible=list.filter(c=>!c.need || G.flags[c.need]);
+  choicesEl.innerHTML='';
+  visible.forEach(c=>{
+    const b=document.createElement('button'); b.className='choice'; b.textContent=c.t;
+    b.onclick=e=>{
+      e.stopPropagation();
+      if(c.set) Object.assign(G.flags,c.set);
+      choicesEl.classList.remove('show');
+      AU.sfx('drip');
+      jump(c.go);
+    };
+    choicesEl.appendChild(b);
+  });
+  choicesEl.classList.add('show');
+}
+
+function showEnding(key){
+  const e=ENDINGS[key];
+  if(!G.endings.includes(key)){ G.endings.push(key); saveEndings(); }
+  clearSave();                               // 一周目完成，清除中途存档
+  G.state='ending';
+  textbox.classList.remove('show'); setDark(false);
+  AU.setAmb(e.true?'dawn':'drone');
+  const en=$('endName');
+  $('endKind').textContent=e.kind; en.textContent=e.name;
+  en.classList.toggle('trueEnd', !!e.true);
+  $('endLine').textContent=e.line;
+  const restart=(el)=>{ el.style.animation='none'; void el.offsetWidth; el.style.animation=''; };
+  ['endKind','endName','endLine','endBack'].forEach(id=>restart($(id)));
+  $('ending').classList.add('show');
+  if(e.true) AU.sfx('bell'); else AU.sfx('boom');
+}
+
+function next(){
+  if(G.busy||G.state!=='play') return;
+  if(G.typing){ completeType(); return; }
+  while(true){
+    if(G.idx>=G.queue.length) return;
+    const ni=G.idx;
+    const n=G.queue[G.idx++];
+    if(typeof n==='string'){ saveGame(ni); speakerEl.textContent=''; textbox.classList.add('show'); typeText(n); return; }
+    if(n.ch!==undefined){ G.curCh=n.ch; unlockChapter(n.ch); showChapter(n.ch,n.sub,()=>next()); return; }
+    if(n.choice){ saveGame(ni); textbox.classList.remove('show'); showChoices(n.choice); return; }
+    if(n.go){ G.label=n.go; G.queue=SCRIPT[n.go]; G.idx=0; continue; }
+    if(n.end){ showEnding(n.end); return; }
+    // 演出属性（可与文本同节点）
+    if(n.bg){ setBG(n.bg); G.curBg=n.bg; }
+    if(n.amb){ AU.setAmb(n.amb); G.curAmb=n.amb; }
+    if(n.sfx) AU.sfx(n.sfx);
+    if(n.dark!==undefined){ setDark(!!n.dark); G.curDark=!!n.dark; }
+    if(n.fx) fx(n.fx);
+    if(n.set) Object.assign(G.flags,n.set);
+    if(n.if!==undefined && n.t!==undefined && n.else!==undefined){
+      saveGame(ni);
+      const txt=G.flags[n.if]? n.t : n.else;
+      speakerEl.textContent=''; textbox.classList.add('show'); typeText(txt); return;
+    }
+    if(n.t!==undefined){
+      saveGame(ni);
+      speakerEl.textContent=n.sp||''; textbox.classList.add('show'); typeText(n.t); return;
+    }
+    // 纯演出节点：不停留，继续
+  }
+}
+
+/* ═══════════════════ 画面流转 ═══════════════════ */
+function refreshTitleMeta(){
+  const order=['e1','e2','e3','e4'];
+  $('endList').innerHTML=order.map(k=>{
+    const got=G.endings.includes(k), e=ENDINGS[k];
+    return `<span class="endSlot ${got?'got':''} ${e.true?'true':''}">${got? e.kind+'「'+e.name+'」':'？？？'}</span>`;
+  }).join('');
+  const h=$('hint');
+  if(G.endings.length>0 && !G.endings.includes('e4')){
+    h.style.display='block';
+    h.textContent='HINT：站台的长椅、泛黄的定期券、隧道里的剪报——她等的从来不是末班车，而是一句「不用再等了」。';
+  } else h.style.display='none';
+
+  // 継続按钮
+  const save=loadSave(), cb=$('continueBtn');
+  if(save && SCRIPT[save.label]){
+    cb.style.display='block';
+    cb.querySelector('.sub').textContent = save.ch || '';
+  } else cb.style.display='none';
+
+  // 章节选择（到达过才解锁）
+  const prog=chProgress(), row=$('chapterRow');
+  row.innerHTML='';
+  if(Object.keys(prog).length){
+    const lab=document.createElement('span'); lab.className='lab'; lab.textContent='章節選択'; row.appendChild(lab);
+    CHAPTERS.forEach(c=>{
+      const b=document.createElement('button');
+      const got=!!prog[c.key];
+      b.className='chBtn'+(got?'':' locked');
+      b.textContent=got? c.key : '？？？';
+      if(got) b.onclick=e=>{ e.stopPropagation(); AU.sfx('chime'); startGame({label:c.label, idx:c.idx, flags:prog[c.key].flags}); };
+      row.appendChild(b);
+    });
+  }
+}
+
+function toTitle(){
+  G.state='title';
+  $('ending').classList.remove('show');
+  textbox.classList.remove('show'); choicesEl.classList.remove('show');
+  setDark(false); $('redveil').style.opacity=0;
+  setBG('title'); $('bgDim').style.opacity=.25;
+  AU.setAmb('rain');
+  refreshTitleMeta();
+  $('title').classList.add('show');
+}
+
+function beginPlay(){
+  $('title').classList.remove('show');
+  $('bgDim').style.opacity=.38;
+  G.state='play'; G.curDark=false; setDark(false);
+}
+function startGame(entry){
+  beginPlay();
+  G.flags = entry? {...entry.flags} : {};
+  G.curCh=''; G.curBg='black'; G.curAmb=null;
+  setBG('black');
+  if(entry){ G.label=entry.label; G.queue=SCRIPT[entry.label]; G.idx=entry.idx; next(); }
+  else jump('start');
+}
+function resumeGame(){
+  const s=loadSave(); if(!s || !SCRIPT[s.label]) return startGame();
+  beginPlay();
+  G.flags={...(s.flags||{})};
+  G.curCh=s.ch||''; G.curBg=s.bg||'black'; G.curAmb=s.amb||null; G.curDark=!!s.dark;
+  setBG(G.curBg); if(G.curAmb) AU.setAmb(G.curAmb); setDark(G.curDark);
+  G.label=s.label; G.queue=SCRIPT[s.label]; G.idx=s.idx;
+  next();
+}
+
+$('warning').addEventListener('click',()=>{
+  AU.init();
+  if(AU.ctx.state==='suspended') AU.ctx.resume();
+  $('warning').style.transition='opacity 1.2s'; $('warning').style.opacity=0;
+  setTimeout(()=>{ $('warning').style.display='none'; toTitle(); }, 1200);
+},{once:true});
+
+$('startBtn').addEventListener('click',e=>{ e.stopPropagation(); AU.sfx('chime'); startGame(); });
+$('continueBtn').addEventListener('click',e=>{ e.stopPropagation(); AU.sfx('chime'); resumeGame(); });
+$('endBack').addEventListener('click',e=>{ e.stopPropagation(); toTitle(); });
+$('muteBtn').addEventListener('click',e=>{ e.stopPropagation(); AU.init(); $('muteBtn').textContent=AU.toggleMute()?'✕':'♪'; });
+
+stage.addEventListener('click',()=>{ if(G.state==='play') next(); });
+window.addEventListener('keydown',e=>{
+  if(e.code==='Space'||e.code==='Enter'){ e.preventDefault(); if(G.state==='play') next(); }
+});
+</script>
+</body>
+</html>
